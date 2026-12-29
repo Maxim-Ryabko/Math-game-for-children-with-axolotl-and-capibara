@@ -64,6 +64,8 @@ const Voice = (() => {
     if (packs[n] || typeof document === 'undefined') return Promise.resolve(!!packs[n]);
     return loading[n] = loading[n] || new Promise(ok => { const s = document.createElement('script'); s.src = `voice/${n}.js`; s.onload = () => ok(!!packs[n]); s.onerror = () => { delete loading[n]; s.remove(); ok(false); }; document.head.append(s); });
   }
+  /* Первый заход: голос успевает загрузиться раньше, чем включится игра без интернета, и мимо её запаса. Как включится, просим те же файлы ещё раз: теперь они сохранятся */
+  try { navigator.serviceWorker.addEventListener('controllerchange', () => { for (const n in loading) loading[n].then(ok => ok && fetch(`voice/${n}.js`).then(r => r.blob())).catch(() => 0); }); } catch (e) { /* открыто из папки */ }
   function add(n, idx, b64) { const s = atob(b64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); packs[n] = { idx, b }; }
   const best = () => synth.getVoices().filter(v => /^ru/i.test(v.lang)).sort((a, b) => rank(b) - rank(a))[0];
   const rank = v => /natural|neural|premium|премиум/i.test(v.name) ? 4 : /enhanced|улучш/i.test(v.name) ? 3 : /google/i.test(v.name) ? 2 : /siri/i.test(v.name) ? 1 : 0;
